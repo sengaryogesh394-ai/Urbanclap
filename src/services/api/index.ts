@@ -1,0 +1,200 @@
+import axios, { AxiosInstance, AxiosResponse } from 'axios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { ApiResponse, Vendor, Booking, BookingStatus, Location } from '@/types';
+
+// Base API configuration
+const BASE_URL = __DEV__ ? 'http://localhost:3000/api' : 'https://your-api-domain.com/api';
+
+class ApiClient {
+  private client: AxiosInstance;
+
+  constructor() {
+    this.client = axios.create({
+      baseURL: BASE_URL,
+      timeout: 10000,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    // Request interceptor to add auth token
+    this.client.interceptors.request.use(
+      async (config) => {
+        const token = await AsyncStorage.getItem('authToken');
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
+
+    // Response interceptor for error handling
+    this.client.interceptors.response.use(
+      (response) => response,
+      async (error) => {
+        if (error.response?.status === 401) {
+          // Token expired, clear storage and redirect to login
+          await AsyncStorage.removeItem('authToken');
+          // You can emit an event here to redirect to login
+        }
+        return Promise.reject(error);
+      }
+    );
+  }
+
+  async get<T>(url: string): Promise<AxiosResponse<ApiResponse<T>>> {
+    return this.client.get(url);
+  }
+
+  async post<T>(url: string, data?: any): Promise<AxiosResponse<ApiResponse<T>>> {
+    return this.client.post(url, data);
+  }
+
+  async put<T>(url: string, data?: any): Promise<AxiosResponse<ApiResponse<T>>> {
+    return this.client.put(url, data);
+  }
+
+  async delete<T>(url: string): Promise<AxiosResponse<ApiResponse<T>>> {
+    return this.client.delete(url);
+  }
+
+  async patch<T>(url: string, data?: any): Promise<AxiosResponse<ApiResponse<T>>> {
+    return this.client.patch(url, data);
+  }
+}
+
+const apiClient = new ApiClient();
+
+// Auth API
+export const authAPI = {
+  sendOTP: (phone: string) => 
+    apiClient.post('/auth/send-otp', { phone }),
+  
+  verifyOTP: (phone: string, otp: string) => 
+    apiClient.post<{ token: string; user: Vendor }>('/auth/verify-otp', { phone, otp }),
+  
+  getProfile: (token: string) => 
+    apiClient.get('/auth/profile'),
+  
+  updateProfile: (data: Partial<Vendor>) => 
+    apiClient.put('/auth/profile', data),
+  
+  updateOnlineStatus: (isOnline: boolean) => 
+    apiClient.patch('/auth/online-status', { isOnline }),
+  
+  logout: () => 
+    apiClient.post('/auth/logout'),
+  
+  uploadKYC: (data: FormData) => 
+    apiClient.post('/auth/kyc', data, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
+  
+  updateBankDetails: (data: any) => 
+    apiClient.put('/auth/bank-details', data),
+  
+  updateServices: (services: any[]) => 
+    apiClient.put('/auth/services', { services }),
+  
+  updateWorkingHours: (workingHours: any) => 
+    apiClient.put('/auth/working-hours', workingHours),
+};
+
+// Booking API
+export const bookingAPI = {
+  getActiveBookings: () => 
+    apiClient.get<Booking[]>('/bookings/active'),
+  
+  getCompletedBookings: (page: number = 1, limit: number = 20) => 
+    apiClient.get(`/bookings/completed?page=${page}&limit=${limit}`),
+  
+  getBookingDetails: (bookingId: string) => 
+    apiClient.get<Booking>(`/bookings/${bookingId}`),
+  
+  acceptBooking: (bookingId: string) => 
+    apiClient.post<Booking>(`/bookings/${bookingId}/accept`),
+  
+  rejectBooking: (bookingId: string, reason?: string) => 
+    apiClient.post(`/bookings/${bookingId}/reject`, { reason }),
+  
+  updateBookingStatus: (bookingId: string, status: BookingStatus, location?: Location) => 
+    apiClient.patch<Booking>(`/bookings/${bookingId}/status`, { status, location }),
+  
+  addAdditionalCharges: (bookingId: string, charges: any[]) => 
+    apiClient.post<Booking>(`/bookings/${bookingId}/additional-charges`, { charges }),
+  
+  uploadWorkImages: (bookingId: string, images: string[]) => 
+    apiClient.post<Booking>(`/bookings/${bookingId}/work-images`, { images }),
+  
+  addCustomerSignature: (bookingId: string, signature: string) => 
+    apiClient.post<Booking>(`/bookings/${bookingId}/signature`, { signature }),
+};
+
+// Chat API
+export const chatAPI = {
+  getChatRooms: () => 
+    apiClient.get('/chat/rooms'),
+  
+  getMessages: (roomId: string, page: number = 1) => 
+    apiClient.get(`/chat/rooms/${roomId}/messages?page=${page}`),
+  
+  sendMessage: (roomId: string, message: any) => 
+    apiClient.post(`/chat/rooms/${roomId}/messages`, message),
+  
+  markMessagesAsRead: (roomId: string) => 
+    apiClient.patch(`/chat/rooms/${roomId}/read`),
+};
+
+// Earnings API
+export const earningsAPI = {
+  getDashboard: () => 
+    apiClient.get('/earnings/dashboard'),
+  
+  getTransactions: (page: number = 1, type?: string) => 
+    apiClient.get(`/earnings/transactions?page=${page}${type ? `&type=${type}` : ''}`),
+  
+  requestPayout: (amount: number) => 
+    apiClient.post('/earnings/payout', { amount }),
+  
+  getPayoutHistory: (page: number = 1) => 
+    apiClient.get(`/earnings/payouts?page=${page}`),
+};
+
+// Notification API
+export const notificationAPI = {
+  getNotifications: (page: number = 1) => 
+    apiClient.get(`/notifications?page=${page}`),
+  
+  markAsRead: (notificationId: string) => 
+    apiClient.patch(`/notifications/${notificationId}/read`),
+  
+  markAllAsRead: () => 
+    apiClient.patch('/notifications/read-all'),
+  
+  updateFCMToken: (token: string) => 
+    apiClient.post('/notifications/fcm-token', { token }),
+};
+
+// Service API
+export const serviceAPI = {
+  getCategories: () => 
+    apiClient.get('/services/categories'),
+  
+  getServicesByCategory: (categoryId: string) => 
+    apiClient.get(`/services/categories/${categoryId}/services`),
+  
+  updateServicePricing: (serviceId: string, pricing: any) => 
+    apiClient.put(`/services/${serviceId}/pricing`, pricing),
+};
+
+// Location API
+export const locationAPI = {
+  updateLocation: (location: Location) => 
+    apiClient.post('/location/update', location),
+  
+  getNearbyBookings: (location: Location, radius: number = 10) => 
+    apiClient.post('/location/nearby-bookings', { location, radius }),
+};
+
+export default apiClient;

@@ -1,0 +1,300 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { View, StyleSheet, Dimensions, TextInput as RNTextInput, TouchableOpacity } from 'react-native';
+import { Card, Title, Text, Button } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Video, ResizeMode } from 'expo-av';
+
+const { width, height } = Dimensions.get('window');
+
+export default function InteractiveOTPScreen({ navigation, route }: any) {
+  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+  const [timer, setTimer] = useState(30);
+  const { phone } = route.params;
+  const inputRefs = useRef<(RNTextInput | null)[]>([]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTimer((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleOtpChange = (value: string, index: number) => {
+    const newOtp = [...otp];
+    newOtp[index] = value;
+    setOtp(newOtp);
+
+    if (value && index < 5) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyPress = (key: string, index: number) => {
+    if (key === 'Backspace' && !otp[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleVerifyOTP = () => {
+    const otpString = otp.join('');
+    if (otpString.length === 6) {
+      navigation.navigate('ProfileSetup', { phone });
+    }
+  };
+
+  const isComplete = otp.every(digit => digit !== '');
+
+  return (
+    <View style={styles.container}>
+      <LinearGradient colors={['#ffffff', '#f8fafc']} style={styles.background} />
+      
+      <View style={styles.content}>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <MaterialCommunityIcons name="arrow-left" size={24} color="#64748b" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Main Section */}
+        <View style={styles.mainSection}>
+          <View style={styles.illustrationContainer}>
+            <Video
+              source={{ uri: 'https://res.cloudinary.com/dosplgqif/video/upload/v1763209002/sign2_hixjat.mp4' }}
+              style={styles.otpGif}
+              resizeMode={ResizeMode.CONTAIN}
+              shouldPlay
+              isLooping
+              isMuted
+            />
+          </View>
+          
+          <Title style={styles.title}>Verify Mobile</Title>
+          <Text style={styles.subtitle}>
+            Enter 6-digit code sent to {phone}
+          </Text>
+        </View>
+
+        {/* OTP Input Card */}
+        <Card style={styles.otpCard} elevation={2}>
+          <Card.Content style={styles.cardContent}>
+            <View style={styles.otpContainer}>
+              {otp.map((digit, index) => (
+                <View key={index} style={styles.otpInputWrapper}>
+                  <RNTextInput
+                    ref={(ref) => { inputRefs.current[index] = ref; }}
+                    style={[
+                      styles.otpInput,
+                      digit ? styles.otpInputFilled : null
+                    ]}
+                    value={digit}
+                    onChangeText={(value) => handleOtpChange(value.slice(-1), index)}
+                    onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, index)}
+                    keyboardType="number-pad"
+                    maxLength={1}
+                    textAlign="center"
+                    selectTextOnFocus
+                  />
+                </View>
+              ))}
+            </View>
+
+            <TouchableOpacity
+              style={[
+                styles.verifyButton,
+                isComplete && styles.verifyButtonActive
+              ]}
+              onPress={handleVerifyOTP}
+              disabled={!isComplete}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={isComplete ? ['#8B80F8', '#A599FF'] : ['#e2e8f0', '#cbd5e1']}
+                style={styles.buttonGradient}
+              >
+                <Text style={[
+                  styles.buttonText,
+                  isComplete && styles.buttonTextActive
+                ]}>
+                  Verify & Continue
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </Card.Content>
+        </Card>
+
+        {/* Resend Section */}
+        <View style={styles.resendSection}>
+          <Text style={styles.resendText}>
+            Didn't receive code?{' '}
+            <Text style={[
+              styles.resendLink,
+              timer === 0 && styles.resendLinkActive
+            ]}>
+              {timer > 0 ? `Resend in ${timer}s` : 'Resend'}
+            </Text>
+          </Text>
+        </View>
+      </View>
+
+      {/* Progress Indicator */}
+      <View style={styles.progressContainer}>
+        <View style={styles.progressDot} />
+        <View style={[styles.progressDot, styles.activeDot]} />
+        <View style={styles.progressDot} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  background: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 24,
+  },
+  header: {
+    marginBottom: 40,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+  },
+  mainSection: {
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  illustrationContainer: {
+    marginBottom: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  otpGif: {
+    width: 230,
+    height: 250,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1e293b',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: '#64748b',
+    textAlign: 'center',
+  },
+  otpCard: {
+    borderRadius: 20,
+    backgroundColor: '#ffffff',
+    marginBottom: 30,
+  },
+  cardContent: {
+    padding: 24,
+  },
+  otpContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 30,
+    paddingHorizontal: 10,
+  },
+  otpInputWrapper: {
+    width: 45,
+    height: 55,
+  },
+  otpInput: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 12,
+    backgroundColor: '#f8fafc',
+    borderWidth: 2,
+    borderColor: '#e2e8f0',
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1e293b',
+  },
+  otpInputFilled: {
+    borderColor: '#8B80F8',
+    backgroundColor: '#f0f4ff',
+  },
+  verifyButton: {
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  verifyButtonActive: {
+    elevation: 4,
+    shadowColor: '#8B80F8',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  buttonGradient: {
+    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  buttonText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#94a3b8',
+  },
+  buttonTextActive: {
+    color: '#ffffff',
+  },
+  resendSection: {
+    alignItems: 'center',
+  },
+  resendText: {
+    fontSize: 14,
+    color: '#64748b',
+  },
+  resendLink: {
+    color: '#94a3b8',
+    fontWeight: '600',
+  },
+  resendLinkActive: {
+    color: '#8B80F8',
+  },
+  progressContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    paddingBottom: 30,
+    gap: 8,
+  },
+  progressDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#cbd5e1',
+  },
+  activeDot: {
+    backgroundColor: '#8B80F8',
+    width: 24,
+  },
+});

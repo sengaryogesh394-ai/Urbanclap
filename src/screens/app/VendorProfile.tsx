@@ -1,0 +1,289 @@
+import React from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Card, Title, Text, Switch, Divider } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useAppSelector } from '@/store';
+
+export default function VendorProfile({ navigation }: any) {
+  const { user } = useAppSelector((state) => state.auth);
+
+  const name = user?.name || 'Your Name';
+  const phone = user?.phone || '+91 9876543210';
+  const email = user?.email || 'you@example.com';
+  const rating = user?.rating ?? 4.8;
+  const totalJobs = user?.totalJobs ?? 156;
+
+  return (
+    <ScrollView style={styles.container}>
+      {/* Header */}
+      <LinearGradient colors={['#6366f1', '#8b5cf6']} style={styles.header}>
+        <View style={styles.headerContent}>
+          <View style={styles.avatarCircle}>
+            <Text style={styles.avatarInitial}>{name.charAt(0)}</Text>
+          </View>
+          <View style={styles.headerTextBlock}>
+            <Text style={styles.profileName}>{name}</Text>
+            <Text style={styles.profileMeta}>{phone}</Text>
+            <Text style={styles.profileMeta}>{email}</Text>
+          </View>
+        </View>
+      </LinearGradient>
+
+      {/* Stats row */}
+      <View style={styles.statsRow}>
+        <Card style={styles.statCard}>
+          <Card.Content>
+            <Text style={styles.statLabel}>Rating</Text>
+            <View style={styles.statValueRow}>
+              <MaterialCommunityIcons name="star" size={18} color="#facc15" />
+              <Text style={styles.statValue}>{rating}</Text>
+            </View>
+            <Text style={styles.statHint}>Based on customer reviews</Text>
+          </Card.Content>
+        </Card>
+        <Card style={styles.statCard}>
+          <Card.Content>
+            <Text style={styles.statLabel}>Total Jobs</Text>
+            <Text style={styles.statValue}>{totalJobs}</Text>
+            <Text style={styles.statHint}>Completed bookings</Text>
+          </Card.Content>
+        </Card>
+      </View>
+
+      {/* Account settings */}
+      <Card style={styles.sectionCard}>
+        <Card.Content>
+          <Title style={styles.sectionTitle}>Account</Title>
+          <TouchableOpacity style={styles.rowItem}>
+            <View style={styles.rowLeft}>
+              <View style={[styles.rowIcon, { backgroundColor: '#eef2ff' }]}>
+                <MaterialCommunityIcons name="account-edit" size={20} color="#6366f1" />
+              </View>
+              <View>
+                <Text style={styles.rowTitle}>Edit profile</Text>
+                <Text style={styles.rowSubtitle}>Update your basic information</Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="#9ca3af" />
+          </TouchableOpacity>
+
+          <Divider style={styles.divider} />
+
+          <TouchableOpacity style={styles.rowItem}>
+            <View style={styles.rowLeft}>
+              <View style={[styles.rowIcon, { backgroundColor: '#dcfce7' }]}>
+                <MaterialCommunityIcons name="credit-card" size={20} color="#16a34a" />
+              </View>
+              <View>
+                <Text style={styles.rowTitle}>Bank details</Text>
+                <Text style={styles.rowSubtitle}>Manage payout information</Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="#9ca3af" />
+          </TouchableOpacity>
+
+          <Divider style={styles.divider} />
+
+          <TouchableOpacity style={styles.rowItem}>
+            <View style={styles.rowLeft}>
+              <View style={[styles.rowIcon, { backgroundColor: '#fee2e2' }]}>
+                <MaterialCommunityIcons name="id-card" size={20} color="#b91c1c" />
+              </View>
+              <View>
+                <Text style={styles.rowTitle}>KYC & documents</Text>
+                <Text style={styles.rowSubtitle}>View verification status</Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="#9ca3af" />
+          </TouchableOpacity>
+        </Card.Content>
+      </Card>
+
+      {/* Preferences */}
+      <Card style={styles.sectionCard}>
+        <Card.Content>
+          <Title style={styles.sectionTitle}>Preferences</Title>
+          <View style={styles.rowItem}>
+            <View style={styles.rowLeft}>
+              <View style={[styles.rowIcon, { backgroundColor: '#ecfeff' }]}>
+                <MaterialCommunityIcons name="bell-ring" size={20} color="#0284c7" />
+              </View>
+              <View>
+                <Text style={styles.rowTitle}>Notifications</Text>
+                <Text style={styles.rowSubtitle}>Booking and payment alerts</Text>
+              </View>
+            </View>
+            <Switch value={true} onValueChange={() => {}} />
+          </View>
+
+          <Divider style={styles.divider} />
+
+          <TouchableOpacity style={styles.rowItem}>
+            <View style={styles.rowLeft}>
+              <View style={[styles.rowIcon, { backgroundColor: '#fef9c3' }]}>
+                <MaterialCommunityIcons name="map-marker-radius" size={20} color="#a16207" />
+              </View>
+              <View>
+                <Text style={styles.rowTitle}>Service area</Text>
+                <Text style={styles.rowSubtitle}>Update your working radius</Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="#9ca3af" />
+          </TouchableOpacity>
+        </Card.Content>
+      </Card>
+
+      {/* Danger zone */}
+      <Card style={styles.sectionCard}>
+        <Card.Content>
+          <Title style={styles.sectionTitle}>Support & security</Title>
+          <TouchableOpacity style={styles.rowItem}>
+            <View style={styles.rowLeft}>
+              <View style={[styles.rowIcon, { backgroundColor: '#eef2ff' }]}>
+                <MaterialCommunityIcons name="lifebuoy" size={20} color="#6366f1" />
+              </View>
+              <View>
+                <Text style={styles.rowTitle}>Help & support</Text>
+                <Text style={styles.rowSubtitle}>Get help from UrbanVendor team</Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="#9ca3af" />
+          </TouchableOpacity>
+
+          <Divider style={styles.divider} />
+
+          <TouchableOpacity style={styles.rowItem}>
+            <View style={styles.rowLeft}>
+              <View style={[styles.rowIcon, { backgroundColor: '#fee2e2' }]}>
+                <MaterialCommunityIcons name="logout" size={20} color="#b91c1c" />
+              </View>
+              <View>
+                <Text style={[styles.rowTitle, { color: '#b91c1c' }]}>Logout</Text>
+                <Text style={styles.rowSubtitle}>Sign out from this device</Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="#9ca3af" />
+          </TouchableOpacity>
+        </Card.Content>
+      </Card>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
+  header: {
+    paddingTop: 40,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  avatarCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#a5b4fc',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarInitial: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+  headerTextBlock: {
+    flex: 1,
+  },
+  profileName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+  profileMeta: {
+    fontSize: 13,
+    color: '#e5e7eb',
+    marginTop: 2,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    marginTop: 12,
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    borderRadius: 12,
+    elevation: 2,
+  },
+  statLabel: {
+    fontSize: 13,
+    color: '#6b7280',
+  },
+  statValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+  statValue: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  statHint: {
+    fontSize: 11,
+    color: '#9ca3af',
+    marginTop: 2,
+  },
+  sectionCard: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 12,
+    elevation: 2,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#1e293b',
+    marginBottom: 8,
+  },
+  rowItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+  },
+  rowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  rowIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#111827',
+  },
+  rowSubtitle: {
+    fontSize: 12,
+    color: '#6b7280',
+    marginTop: 2,
+  },
+  divider: {
+    marginVertical: 4,
+  },
+});
