@@ -112,6 +112,9 @@ export default function VendorDashboard({ navigation }: any) {
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
+      {/* Small top black bar so content clears device status bar */}
+      <View style={styles.topStatusBar} />
+
       {/* Header */}
       <View style={styles.headerWrapper}>
         <Card style={styles.summaryCard}>
@@ -432,9 +435,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#f3f6ff',
     paddingBottom: 12,
   },
+  topStatusBar: {
+    height: 40,
+    backgroundColor: '#000000',
+  },
   headerWrapper: {
     paddingHorizontal: 16,
-    paddingTop: 45,
+    paddingTop: 35,
     paddingBottom: 4,
   },
   summaryCard: {
