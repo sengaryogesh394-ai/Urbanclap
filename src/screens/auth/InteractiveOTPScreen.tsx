@@ -4,6 +4,8 @@ import { Card, Title, Text, Button } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Video, ResizeMode } from 'expo-av';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { loginWithPhone, verifyOTP } from '@/store/slices/authSlice';
 
 const { width, height } = Dimensions.get('window');
 
@@ -12,6 +14,8 @@ export default function InteractiveOTPScreen({ navigation, route }: any) {
   const [timer, setTimer] = useState(30);
   const { phone } = route.params;
   const inputRefs = useRef<(RNTextInput | null)[]>([]);
+  const dispatch = useAppDispatch();
+  const { isLoading } = useAppSelector((state) => state.auth);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -36,10 +40,21 @@ export default function InteractiveOTPScreen({ navigation, route }: any) {
     }
   };
 
-  const handleVerifyOTP = () => {
+  const handleVerifyOTP = async () => {
     const otpString = otp.join('');
-    if (otpString.length === 6) {
+    if (otpString.length !== 6 || isLoading) return;
+
+    const action = await dispatch(verifyOTP({ phone, otp: otpString }));
+
+    if (verifyOTP.fulfilled.match(action)) {
       navigation.navigate('ProfileSetup', { phone });
+    }
+  };
+
+  const handleResend = () => {
+    if (timer === 0 && !isLoading) {
+      dispatch(loginWithPhone({ phone }));
+      setTimer(30);
     }
   };
 
@@ -109,7 +124,7 @@ export default function InteractiveOTPScreen({ navigation, route }: any) {
                 isComplete && styles.verifyButtonActive
               ]}
               onPress={handleVerifyOTP}
-              disabled={!isComplete}
+              disabled={!isComplete || isLoading}
               activeOpacity={0.8}
             >
               <LinearGradient
@@ -131,10 +146,13 @@ export default function InteractiveOTPScreen({ navigation, route }: any) {
         <View style={styles.resendSection}>
           <Text style={styles.resendText}>
             Didn't receive code?{' '}
-            <Text style={[
-              styles.resendLink,
-              timer === 0 && styles.resendLinkActive
-            ]}>
+            <Text
+              style={[
+                styles.resendLink,
+                timer === 0 && styles.resendLinkActive
+              ]}
+              onPress={handleResend}
+            >
               {timer > 0 ? `Resend in ${timer}s` : 'Resend'}
             </Text>
           </Text>

@@ -5,6 +5,8 @@ export interface User {
   phone: string;
   email?: string;
   profileImage?: string;
+  gender?: string;
+  dob?: string;
   isOnline: boolean;
   rating: number;
   totalJobs: number;
@@ -218,7 +220,8 @@ export type NotificationType =
   | 'rating_received'
   | 'admin_announcement'
   | 'chat_message'
-  | 'payout_processed';
+  | 'payout_processed'
+  | 'info';
 
 // Transaction Types
 export interface Transaction {

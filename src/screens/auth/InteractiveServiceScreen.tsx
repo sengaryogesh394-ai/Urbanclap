@@ -4,6 +4,9 @@ import { Card, Title, Text } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Video, ResizeMode } from 'expo-av';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { updateUserProfile } from '@/store/slices/authSlice';
+import { authAPI } from '@/services/api';
 
 const { width, height } = Dimensions.get('window');
 
@@ -23,6 +26,9 @@ const services = [
 ];
 
 export default function InteractiveServiceScreen({ navigation }: any) {
+  const dispatch = useAppDispatch();
+  const { user } = useAppSelector((state) => state.auth);
+
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [showAllServices, setShowAllServices] = useState(false);
 
@@ -37,10 +43,29 @@ export default function InteractiveServiceScreen({ navigation }: any) {
     );
   };
 
-  const handleNext = () => {
-    if (selectedServices.length > 0) {
-      navigation.navigate('OnboardingComplete');
+  const handleNext = async () => {
+    if (selectedServices.length === 0) {
+      return;
     }
+
+    // Map selected IDs to service objects (id + name) for backend compatibility
+    const selectedServiceObjects = services
+      .filter((s) => selectedServices.includes(s.id))
+      .map((s) => ({ id: s.id, name: s.name }));
+
+    try {
+      await authAPI.updateServices(selectedServiceObjects as any);
+    } catch (e) {
+      console.warn('Failed to update services on backend', e);
+    }
+
+    dispatch(
+      updateUserProfile({
+        services: selectedServiceObjects as any,
+      })
+    );
+
+    navigation.navigate('WorkingHours');
   };
 
   return (

@@ -3,7 +3,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiResponse, Vendor, Booking, BookingStatus, Location } from '@/types';
 
 // Base API configuration
-const BASE_URL = __DEV__ ? 'http://localhost:3000/api' : 'https://your-api-domain.com/api';
+const BASE_URL = __DEV__
+  ? 'http://192.168.1.47:3000/api'
+  : 'https://your-api-domain.com/api';
 
 class ApiClient {
   private client: AxiosInstance;
@@ -47,8 +49,8 @@ class ApiClient {
     return this.client.get(url);
   }
 
-  async post<T>(url: string, data?: any): Promise<AxiosResponse<ApiResponse<T>>> {
-    return this.client.post(url, data);
+  async post<T>(url: string, data?: any, config?: any): Promise<AxiosResponse<ApiResponse<T>>> {
+    return this.client.post(url, data, config);
   }
 
   async put<T>(url: string, data?: any): Promise<AxiosResponse<ApiResponse<T>>> {
@@ -68,37 +70,40 @@ const apiClient = new ApiClient();
 
 // Auth API
 export const authAPI = {
-  sendOTP: (phone: string) => 
-    apiClient.post('/auth/send-otp', { phone }),
-  
-  verifyOTP: (phone: string, otp: string) => 
+  sendOTP: (phone: string) =>
+    apiClient.post<null>('/auth/send-otp', { phone }),
+
+  verifyOTP: (phone: string, otp: string) =>
     apiClient.post<{ token: string; user: Vendor }>('/auth/verify-otp', { phone, otp }),
-  
-  getProfile: (token: string) => 
-    apiClient.get('/auth/profile'),
-  
-  updateProfile: (data: Partial<Vendor>) => 
-    apiClient.put('/auth/profile', data),
-  
-  updateOnlineStatus: (isOnline: boolean) => 
-    apiClient.patch('/auth/online-status', { isOnline }),
-  
-  logout: () => 
-    apiClient.post('/auth/logout'),
-  
-  uploadKYC: (data: FormData) => 
-    apiClient.post('/auth/kyc', data, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+
+  loginWithPassword: (phone: string, password: string) =>
+    apiClient.post<{ token: string; user: Vendor }>('/auth/login', { phone, password }),
+
+  getProfile: () =>
+    apiClient.get<Vendor>('/auth/profile'),
+
+  updateProfile: (data: Partial<Vendor> & { password?: string }) =>
+    apiClient.put<Vendor>('/auth/profile', data),
+
+  updateOnlineStatus: (isOnline: boolean) =>
+    apiClient.patch<Vendor>('/auth/online-status', { isOnline }),
+
+  logout: () =>
+    apiClient.post<null>('/auth/logout'),
+
+  uploadKYC: (data: FormData) =>
+    apiClient.post<Vendor>('/auth/kyc', data, {
+      headers: { 'Content-Type': 'multipart/form-data' },
     }),
-  
-  updateBankDetails: (data: any) => 
-    apiClient.put('/auth/bank-details', data),
-  
-  updateServices: (services: any[]) => 
-    apiClient.put('/auth/services', { services }),
-  
-  updateWorkingHours: (workingHours: any) => 
-    apiClient.put('/auth/working-hours', workingHours),
+
+  updateBankDetails: (data: any) =>
+    apiClient.put<Vendor>('/auth/bank-details', data),
+
+  updateServices: (services: any[]) =>
+    apiClient.put<Vendor>('/auth/services', { services }),
+
+  updateWorkingHours: (workingHours: any) =>
+    apiClient.put<Vendor>('/auth/working-hours', workingHours),
 };
 
 // Booking API

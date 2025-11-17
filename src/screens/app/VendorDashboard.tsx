@@ -1,18 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Modal } from 'react-native';
 import { Card, Title, Text, Button, Switch, Avatar, Chip, FAB } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { toggleOnlineStatus } from '@/store/slices/authSlice';
 import { fetchActiveBookings } from '@/store/slices/bookingSlice';
+import { markAllNotificationsAsRead, addNotification } from '@/store/slices/notificationSlice';
+import NotificationService from '@/services/NotificationService';
 
 export default function VendorDashboard({ navigation }: any) {
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
   const { activeBookings } = useAppSelector((state) => state.booking);
+  const { notifications, unreadCount } = useAppSelector((state) => state.notification);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedRange, setSelectedRange] = useState<'today' | 'week' | 'month'>('today');
+  const [showNotifications, setShowNotifications] = useState(false);
 
   // Mock data for demonstration
   const todayStats = {
@@ -64,10 +68,61 @@ export default function VendorDashboard({ navigation }: any) {
     dispatch(fetchActiveBookings());
   }, [dispatch]);
 
+  useEffect(() => {
+    if (notifications.length === 0) {
+      const now = Date.now();
+
+      dispatch(addNotification({
+        id: (now - 10000).toString(),
+        title: 'New booking request',
+        body: 'Plumbing service from Rahul Verma • Today 4:30 PM',
+        type: 'booking_request',
+        data: { bookingId: 'demo-1' },
+        isRead: false,
+        createdAt: new Date(now - 10000).toISOString(),
+      }));
+
+      dispatch(addNotification({
+        id: (now - 5000).toString(),
+        title: 'New message',
+        body: 'Customer: "Hi, are you on the way?"',
+        type: 'chat_message',
+        data: { bookingId: 'demo-2' },
+        isRead: false,
+        createdAt: new Date(now - 5000).toISOString(),
+      }));
+
+      dispatch(addNotification({
+        id: now.toString(),
+        title: 'Payout processed',
+        body: '₹1,250 credited to your bank account.',
+        type: 'info',
+        data: {},
+        isRead: false,
+        createdAt: new Date(now).toISOString(),
+      }));
+    }
+  }, [dispatch, notifications.length]);
+
   const onRefresh = async () => {
     setRefreshing(true);
     await dispatch(fetchActiveBookings());
     setRefreshing(false);
+  };
+
+  const handleOpenNotifications = () => {
+    setShowNotifications(true);
+    if (unreadCount > 0) {
+      dispatch(markAllNotificationsAsRead());
+    }
+  };
+
+  const handleCloseNotifications = () => {
+    setShowNotifications(false);
+  };
+
+  const handleSendTestNotification = () => {
+    NotificationService.sendTestNotification();
   };
 
   const handleOnlineToggle = () => {
@@ -112,8 +167,7 @@ export default function VendorDashboard({ navigation }: any) {
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      {/* Small top black bar so content clears device status bar */}
-      <View style={styles.topStatusBar} />
+     
 
       {/* Header */}
       <View style={styles.headerWrapper}>
@@ -128,8 +182,15 @@ export default function VendorDashboard({ navigation }: any) {
                 </Text>
               </View>
               <View style={styles.summaryRightIcons}>
-                <TouchableOpacity style={styles.iconCircle}>
+                <TouchableOpacity style={styles.iconCircle} onPress={handleOpenNotifications}>
                   <MaterialCommunityIcons name="bell-outline" size={20} color="#0f172a" />
+                  {unreadCount > 0 && (
+                    <View style={styles.notificationBadge}>
+                      <Text style={styles.notificationBadgeText}>
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </Text>
+                    </View>
+                  )}
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.iconCircle}>
                   <MaterialCommunityIcons name="menu" size={20} color="#0f172a" />
@@ -380,6 +441,66 @@ export default function VendorDashboard({ navigation }: any) {
         onPress={() => {}}
         color="#ffffff"
       />
+
+      <Modal
+        visible={showNotifications}
+        transparent
+        animationType="slide"
+        onRequestClose={handleCloseNotifications}
+      >
+        <View style={styles.notificationOverlay}>
+          <View style={styles.notificationContainer}>
+            <View style={styles.notificationHeaderRow}>
+              <Text style={styles.notificationTitle}>Notifications</Text>
+              <TouchableOpacity onPress={handleSendTestNotification} style={styles.notificationTestButton}>
+                <Text style={styles.notificationTestButtonText}>Test</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleCloseNotifications} style={styles.notificationCloseButton}>
+                <MaterialCommunityIcons name="close" size={20} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+
+            {notifications.length === 0 ? (
+              <View style={styles.notificationEmptyState}>
+                <MaterialCommunityIcons name="bell-off-outline" size={40} color="#94a3b8" />
+                <Text style={styles.notificationEmptyTitle}>No notifications yet</Text>
+                <Text style={styles.notificationEmptyText}>
+                  You will see booking updates and messages here.
+                </Text>
+              </View>
+            ) : (
+              <ScrollView style={styles.notificationList}>
+                {notifications.map((n) => (
+                  <View key={n.id} style={styles.notificationItem}>
+                    <View style={styles.notificationIconWrapper}>
+                      <MaterialCommunityIcons
+                        name={
+                          n.type === 'booking_request'
+                            ? 'clipboard-list'
+                            : n.type === 'chat_message'
+                            ? 'message-text-outline'
+                            : 'bell-outline'
+                        }
+                        size={20}
+                        color="#6366f1"
+                      />
+                    </View>
+                    <View style={styles.notificationTextBlock}>
+                      <Text style={styles.notificationItemTitle}>{n.title}</Text>
+                      <Text style={styles.notificationItemBody} numberOfLines={2}>
+                        {n.body}
+                      </Text>
+                      <Text style={styles.notificationItemTime}>
+                        {new Date(n.createdAt).toLocaleString()}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -435,13 +556,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#f3f6ff',
     paddingBottom: 12,
   },
-  topStatusBar: {
-    height: 40,
-    backgroundColor: '#000000',
-  },
+
   headerWrapper: {
     paddingHorizontal: 16,
-    paddingTop: 35,
+    paddingTop: 45,
     paddingBottom: 4,
   },
   summaryCard: {
@@ -489,6 +607,23 @@ const styles = StyleSheet.create({
     backgroundColor: '#f1f5f9',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#ef4444',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  notificationBadgeText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '700',
   },
   summaryStatsRow: {
     flexDirection: 'row',
@@ -894,5 +1029,103 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: '#ef4444',
+  },
+  notificationOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15,23,42,0.6)',
+    justifyContent: 'flex-end',
+  },
+  notificationContainer: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 24,
+    maxHeight: '70%',
+  },
+  notificationHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  notificationTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  notificationTestButton: {
+    marginRight: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#e0e7ff',
+  },
+  notificationTestButtonText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#4f46e5',
+  },
+  notificationCloseButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f1f5f9',
+  },
+  notificationEmptyState: {
+    alignItems: 'center',
+    paddingVertical: 24,
+  },
+  notificationEmptyTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#475569',
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  notificationEmptyText: {
+    fontSize: 13,
+    color: '#94a3b8',
+    textAlign: 'center',
+  },
+  notificationList: {
+    marginTop: 8,
+  },
+  notificationItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+  },
+  notificationIconWrapper: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#eef2ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  notificationTextBlock: {
+    flex: 1,
+  },
+  notificationItemTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0f172a',
+  },
+  notificationItemBody: {
+    fontSize: 13,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  notificationItemTime: {
+    fontSize: 11,
+    color: '#94a3b8',
+    marginTop: 4,
   },
 });

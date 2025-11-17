@@ -4,8 +4,8 @@ import { Card, Title, Text, TextInput, Button } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Video, ResizeMode } from 'expo-av';
-import { useAppDispatch } from '@/store';
-import { setUser } from '@/store/slices/authSlice';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { loginWithPasswordAuth } from '@/store/slices/authSlice';
 
 const { width, height } = Dimensions.get('window');
 
@@ -16,88 +16,19 @@ export default function LoginFormScreen({ navigation }: any) {
   const [phoneFocused, setPhoneFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   const dispatch = useAppDispatch();
+  const { isLoading } = useAppSelector((state) => state.auth);
 
-  const handleLogin = () => {
-    if (phone.length >= 10 && password.length >= 6) {
-      // Create demo user for direct login
-      const demoUser = {
-        id: '1',
-        name: 'Yogesh Thakur',
-        email: 'yogesh@urbanvendor.com',
-        phone: phone,
-        profileImage: undefined,
-        isOnline: false,
-        rating: 4.8,
-        totalJobs: 156,
-        joinDate: new Date().toISOString(),
-        services: [
-          {
-            id: '1',
-            name: 'Plumbing',
-            icon: '🔧',
-            basePrice: 500,
-            variants: [],
-            isActive: true,
-          },
-          {
-            id: '2',
-            name: 'Electrical',
-            icon: '⚡',
-            basePrice: 400,
-            variants: [],
-            isActive: true,
-          },
-        ],
-        workingHours: {
-          monday: { isWorking: true, startTime: '09:00', endTime: '18:00' },
-          tuesday: { isWorking: true, startTime: '09:00', endTime: '18:00' },
-          wednesday: { isWorking: true, startTime: '09:00', endTime: '18:00' },
-          thursday: { isWorking: true, startTime: '09:00', endTime: '18:00' },
-          friday: { isWorking: true, startTime: '09:00', endTime: '18:00' },
-          saturday: { isWorking: true, startTime: '10:00', endTime: '16:00' },
-          sunday: { isWorking: false, startTime: '00:00', endTime: '00:00' },
-        },
-        location: {
-          latitude: 19.0760,
-          longitude: 72.8777,
-          address: '123 Main Street, Andheri West',
-          city: 'Mumbai',
-          state: 'Maharashtra',
-          pincode: '400001',
-        },
-        kyc: {
-          aadharNumber: '1234-5678-9012',
-          aadharFront: '',
-          aadharBack: '',
-          panNumber: 'ABCDE1234F',
-          panImage: '',
-          certificates: [],
-          isVerified: true,
-          verificationDate: new Date().toISOString(),
-        },
-        bankDetails: {
-          accountNumber: '1234567890',
-          ifscCode: 'HDFC0001234',
-          accountHolderName: 'Yogesh Thakur',
-          bankName: 'HDFC Bank',
-          isVerified: true,
-        },
-        workingRadius: 10,
-        experience: 5,
-        isVerified: true,
-        earnings: {
-          totalEarnings: 125000,
-          todayEarnings: 1250,
-          weekEarnings: 8500,
-          monthEarnings: 32000,
-          pendingAmount: 2500,
-          lastPayoutDate: new Date().toISOString(),
-        },
-      };
+  const handleLogin = async () => {
+    if (phone.length < 10 || password.length < 6 || isLoading) {
+      return;
+    }
 
-      // Direct login - go to dashboard
-      dispatch(setUser(demoUser));
-      console.log('✅ Direct login successful!');
+    const action = await dispatch(
+      loginWithPasswordAuth({ phone, password })
+    );
+
+    if (loginWithPasswordAuth.fulfilled.match(action)) {
+      console.log('✅ Login successful');
     }
   };
 
@@ -194,7 +125,7 @@ export default function LoginFormScreen({ navigation }: any) {
                 isFormValid && styles.loginButtonActive
               ]}
               onPress={handleLogin}
-              disabled={!isFormValid}
+              disabled={!isFormValid || isLoading}
               activeOpacity={0.8}
             >
               <LinearGradient

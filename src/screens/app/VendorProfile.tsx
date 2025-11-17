@@ -3,9 +3,11 @@ import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Card, Title, Text, Switch, Divider } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useAppSelector } from '@/store';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { logout } from '@/store/slices/authSlice';
 
 export default function VendorProfile({ navigation }: any) {
+  const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
 
   const name = user?.name || 'Your Name';
@@ -13,6 +15,8 @@ export default function VendorProfile({ navigation }: any) {
   const email = user?.email || 'you@example.com';
   const rating = user?.rating ?? 4.8;
   const totalJobs = user?.totalJobs ?? 156;
+  const bankVerified = user?.bankDetails?.isVerified;
+  const kycVerified = user?.kyc?.isVerified;
 
   return (
     <ScrollView style={styles.container}>
@@ -55,7 +59,10 @@ export default function VendorProfile({ navigation }: any) {
       <Card style={styles.sectionCard}>
         <Card.Content>
           <Title style={styles.sectionTitle}>Account</Title>
-          <TouchableOpacity style={styles.rowItem}>
+          <TouchableOpacity
+            style={styles.rowItem}
+            onPress={() => navigation.navigate('ProfileSetup')}
+          >
             <View style={styles.rowLeft}>
               <View style={[styles.rowIcon, { backgroundColor: '#eef2ff' }]}>
                 <MaterialCommunityIcons name="account-edit" size={20} color="#6366f1" />
@@ -70,14 +77,19 @@ export default function VendorProfile({ navigation }: any) {
 
           <Divider style={styles.divider} />
 
-          <TouchableOpacity style={styles.rowItem}>
+          <TouchableOpacity
+            style={styles.rowItem}
+            onPress={() => navigation.navigate('BankDetails')}
+          >
             <View style={styles.rowLeft}>
               <View style={[styles.rowIcon, { backgroundColor: '#dcfce7' }]}>
                 <MaterialCommunityIcons name="credit-card" size={20} color="#16a34a" />
               </View>
               <View>
                 <Text style={styles.rowTitle}>Bank details</Text>
-                <Text style={styles.rowSubtitle}>Manage payout information</Text>
+                <Text style={styles.rowSubtitle}>
+                  {bankVerified ? 'Bank account verified' : 'Add or update your payout details'}
+                </Text>
               </View>
             </View>
             <MaterialCommunityIcons name="chevron-right" size={22} color="#9ca3af" />
@@ -85,14 +97,19 @@ export default function VendorProfile({ navigation }: any) {
 
           <Divider style={styles.divider} />
 
-          <TouchableOpacity style={styles.rowItem}>
+          <TouchableOpacity
+            style={styles.rowItem}
+            onPress={() => navigation.navigate('KYCUpload')}
+          >
             <View style={styles.rowLeft}>
               <View style={[styles.rowIcon, { backgroundColor: '#fee2e2' }]}>
                 <MaterialCommunityIcons name="id-card" size={20} color="#b91c1c" />
               </View>
               <View>
                 <Text style={styles.rowTitle}>KYC & documents</Text>
-                <Text style={styles.rowSubtitle}>View verification status</Text>
+                <Text style={styles.rowSubtitle}>
+                  {kycVerified ? 'KYC verified' : 'Complete your KYC and upload documents'}
+                </Text>
               </View>
             </View>
             <MaterialCommunityIcons name="chevron-right" size={22} color="#9ca3af" />
@@ -119,7 +136,9 @@ export default function VendorProfile({ navigation }: any) {
 
           <Divider style={styles.divider} />
 
-          <TouchableOpacity style={styles.rowItem}>
+          <TouchableOpacity
+            style={styles.rowItem}
+          >
             <View style={styles.rowLeft}>
               <View style={[styles.rowIcon, { backgroundColor: '#fef9c3' }]}>
                 <MaterialCommunityIcons name="map-marker-radius" size={20} color="#a16207" />
@@ -153,7 +172,10 @@ export default function VendorProfile({ navigation }: any) {
 
           <Divider style={styles.divider} />
 
-          <TouchableOpacity style={styles.rowItem}>
+          <TouchableOpacity
+            style={styles.rowItem}
+            onPress={() => dispatch(logout())}
+          >
             <View style={styles.rowLeft}>
               <View style={[styles.rowIcon, { backgroundColor: '#fee2e2' }]}>
                 <MaterialCommunityIcons name="logout" size={20} color="#b91c1c" />

@@ -4,15 +4,23 @@ import { Card, Title, Text, TextInput, Button } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Video, ResizeMode } from 'expo-av';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { loginWithPhone } from '@/store/slices/authSlice';
 
 const { width, height } = Dimensions.get('window');
 
 export default function InteractiveLoginScreen({ navigation }: any) {
   const [phone, setPhone] = useState('');
   const [focused, setFocused] = useState(false);
+  const dispatch = useAppDispatch();
+  const { isLoading } = useAppSelector((state) => state.auth);
 
-  const handleSendOTP = () => {
-    if (phone.length >= 10) {
+  const handleSendOTP = async () => {
+    if (phone.length < 10 || isLoading) return;
+
+    const action = await dispatch(loginWithPhone({ phone }));
+
+    if (loginWithPhone.fulfilled.match(action)) {
       navigation.navigate('OTPVerification', { phone });
     }
   };
@@ -72,7 +80,7 @@ export default function InteractiveLoginScreen({ navigation }: any) {
                 phone.length >= 10 && styles.continueButtonActive
               ]}
               onPress={handleSendOTP}
-              disabled={phone.length < 10}
+              disabled={phone.length < 10 || isLoading}
               activeOpacity={0.8}
             >
               <LinearGradient

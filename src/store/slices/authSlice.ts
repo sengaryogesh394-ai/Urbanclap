@@ -24,6 +24,25 @@ export const loginWithPhone = createAsyncThunk(
   }
 );
 
+export const loginWithPasswordAuth = createAsyncThunk(
+  'auth/loginWithPasswordAuth',
+  async (
+    { phone, password }: { phone: string; password: string },
+    { rejectWithValue }
+  ) => {
+    try {
+      const response = await authAPI.loginWithPassword(phone, password);
+      const { token, user } = response.data.data as { token: string; user: Vendor };
+
+      await AsyncStorage.setItem('authToken', token);
+
+      return { token, user };
+    } catch (error: any) {
+      return rejectWithValue(error.response?.data || { message: 'Login failed' });
+    }
+  }
+);
+
 export const verifyOTP = createAsyncThunk(
   'auth/verifyOTP',
   async ({ phone, otp }: { phone: string; otp: string }, { rejectWithValue }) => {
@@ -50,8 +69,9 @@ export const loadUserFromStorage = createAsyncThunk(
         throw new Error('No token found');
       }
       
-      const response = await authAPI.getProfile(token);
-      return { token, user: response.data };
+      const response = await authAPI.getProfile();
+      const user = response.data.data as Vendor;
+      return { token, user };
     } catch (error: any) {
       await AsyncStorage.removeItem('authToken');
       return rejectWithValue(error.response?.data || { message: 'Failed to load user' });
@@ -64,7 +84,7 @@ export const updateProfile = createAsyncThunk(
   async (profileData: Partial<Vendor>, { rejectWithValue }) => {
     try {
       const response = await authAPI.updateProfile(profileData);
-      return response.data;
+      return response.data.data as Vendor;
     } catch (error: any) {
       return rejectWithValue(error.response?.data || { message: 'Profile update failed' });
     }
@@ -76,7 +96,7 @@ export const toggleOnlineStatus = createAsyncThunk(
   async (isOnline: boolean, { rejectWithValue }) => {
     try {
       const response = await authAPI.updateOnlineStatus(isOnline);
-      return response.data;
+      return response.data.data as Vendor;
     } catch (error: any) {
       return rejectWithValue(error.response?.data || { message: 'Status update failed' });
     }
@@ -135,6 +155,24 @@ const authSlice = createSlice({
         state.error = action.payload as AppError;
       });
 
+    // Login with password
+    builder
+      .addCase(loginWithPasswordAuth.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(loginWithPasswordAuth.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.isAuthenticated = true;
+        state.token = action.payload.token;
+        state.user = action.payload.user;
+        state.error = null;
+      })
+      .addCase(loginWithPasswordAuth.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload as AppError;
+      });
+
     // Verify OTP
     builder
       .addCase(verifyOTP.pending, (state) => {
@@ -143,7 +181,6 @@ const authSlice = createSlice({
       })
       .addCase(verifyOTP.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.isAuthenticated = true;
         state.token = action.payload.token;
         state.user = action.payload.user;
         state.error = null;

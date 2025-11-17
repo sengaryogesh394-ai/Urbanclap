@@ -5,6 +5,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Video, ResizeMode } from 'expo-av';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { updateUserProfile } from '@/store/slices/authSlice';
+import { authAPI } from '@/services/api';
 
 interface ProfileSetupProps {
   navigation: any;
@@ -14,6 +17,9 @@ interface ProfileSetupProps {
 export default function ProfileSetupScreen({ navigation, route }: ProfileSetupProps) {
   const phoneFromLogin = route?.params?.phone ?? '';
 
+  const dispatch = useAppDispatch();
+  const { user } = useAppSelector((state) => state.auth);
+
   const [fullName, setFullName] = useState('');
   const [gender, setGender] = useState('');
   const [dob, setDob] = useState('');
@@ -21,16 +27,44 @@ export default function ProfileSetupScreen({ navigation, route }: ProfileSetupPr
   const [email, setEmail] = useState('');
   const [hasPhoto, setHasPhoto] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
   const [showErrors, setShowErrors] = useState(false);
 
   const isValidEmail = (value: string) => /\S+@\S+\.\S+/.test(value);
 
-  const handleNext = () => {
-    const valid = !!fullName && !!gender && !!dob && !!phone && isValidEmail(email);
+  const handleNext = async () => {
+    const valid =
+      !!fullName &&
+      !!gender &&
+      !!dob &&
+      !!phone &&
+      isValidEmail(email) &&
+      password.length >= 6;
     if (!valid) {
       setShowErrors(true);
       return;
     }
+
+    const profileUpdates: any = {
+      name: fullName,
+      email,
+      gender,
+      dob,
+      password,
+    };
+
+    if (photoUri) {
+      profileUpdates.profileImage = photoUri;
+    }
+
+    try {
+      await authAPI.updateProfile(profileUpdates);
+    } catch (e) {
+      console.warn('Failed to update profile on backend', e);
+    }
+
+    dispatch(updateUserProfile(profileUpdates));
+
     navigation.navigate('ServiceSelection');
   };
 
@@ -49,7 +83,13 @@ export default function ProfileSetupScreen({ navigation, route }: ProfileSetupPr
     }
   };
 
-  const isValid = !!fullName && !!gender && !!dob && !!phone && isValidEmail(email);
+  const isValid =
+    !!fullName &&
+    !!gender &&
+    !!dob &&
+    !!phone &&
+    isValidEmail(email) &&
+    password.length >= 6;
 
   const handleDobChange = (value: string) => {
     // Simple DD/MM/YYYY formatter while typing
@@ -189,11 +229,25 @@ export default function ProfileSetupScreen({ navigation, route }: ProfileSetupPr
               <Text style={styles.errorText}>Enter a valid email address</Text>
             )}
 
+            {/* Password */}
+            <TextInput
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              style={styles.input}
+              theme={{ colors: { primary: '#8B80F8' } }}
+            />
+            {showErrors && password.length < 6 && (
+              <Text style={styles.errorText}>Password must be at least 6 characters</Text>
+            )}
+
             <Button
               mode="contained"
               onPress={handleNext}
               style={styles.button}
               labelStyle={styles.buttonLabel}
+              disabled={!isValid}
             >
               Continue
             </Button>

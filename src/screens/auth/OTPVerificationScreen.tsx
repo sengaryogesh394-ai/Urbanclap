@@ -2,15 +2,22 @@ import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Card, Title, Text, TextInput, Button } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useAppDispatch, useAppSelector } from '@/store';
+import { loginWithPhone, verifyOTP } from '@/store/slices/authSlice';
 
 export default function OTPVerificationScreen({ navigation, route }: any) {
   const [otp, setOtp] = useState('');
   const { phone } = route.params;
+  const dispatch = useAppDispatch();
+  const { isLoading } = useAppSelector((state) => state.auth);
 
-  const handleVerifyOTP = () => {
-    if (otp.length === 6) {
-      // For demo, accept any 6-digit OTP
-      navigation.navigate('ProfileSetup');
+  const handleVerifyOTP = async () => {
+    if (otp.length !== 6) return;
+
+    const action = await dispatch(verifyOTP({ phone, otp }));
+
+    if (verifyOTP.fulfilled.match(action)) {
+      navigation.navigate('ProfileSetup', { phone });
     }
   };
 
@@ -37,15 +44,17 @@ export default function OTPVerificationScreen({ navigation, route }: any) {
               mode="contained"
               onPress={handleVerifyOTP}
               style={styles.button}
-              disabled={otp.length !== 6}
+              disabled={otp.length !== 6 || isLoading}
+              loading={isLoading}
             >
               Verify OTP
             </Button>
             
             <Button
               mode="text"
-              onPress={() => {}}
+              onPress={() => dispatch(loginWithPhone({ phone }))}
               style={styles.resendButton}
+              disabled={isLoading}
             >
               Resend OTP
             </Button>

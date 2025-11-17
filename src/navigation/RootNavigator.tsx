@@ -18,17 +18,13 @@ const Stack = createStackNavigator<RootStackParamList>();
 
 export default function RootNavigator() {
   const dispatch = useAppDispatch();
-  const { isAuthenticated, isLoading } = useAppSelector((state) => state.auth);
+  const { isAuthenticated } = useAppSelector((state) => state.auth);
   const { isRequestVisible } = useAppSelector((state) => state.booking);
 
   useEffect(() => {
     // Try to load user from storage on app start
     dispatch(loadUserFromStorage());
   }, [dispatch]);
-
-  if (isLoading) {
-    return <LoadingScreen />;
-  }
 
   return (
     <>

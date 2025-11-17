@@ -15,6 +15,9 @@ import ServicesDashboard from '@/screens/app/ServicesDashboard';
 import BookingDetail from '@/screens/app/BookingDetail';
 import ServiceSelectionScreen from '@/screens/auth/ServiceSelectionScreen';
 import OnboardingCompleteScreen from '@/screens/auth/OnboardingCompleteScreen';
+import BankDetailsScreen from '@/screens/auth/BankDetailsScreen';
+import KYCUploadScreen from '@/screens/auth/KYCUploadScreen';
+import ProfileSetupScreen from '@/screens/auth/ProfileSetupScreen';
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
 const Stack = createStackNavigator();
@@ -89,6 +92,21 @@ export default function AppNavigator() {
         name="BookingDetail" 
         component={BookingDetail}
         options={{ presentation: 'modal' }}
+      />
+      <Stack.Screen
+        name="BankDetails"
+        component={BankDetailsScreen}
+        options={{ headerShown: true, title: 'Bank details' }}
+      />
+      <Stack.Screen
+        name="KYCUpload"
+        component={KYCUploadScreen}
+        options={{ headerShown: true, title: 'KYC & documents' }}
+      />
+      <Stack.Screen
+        name="ProfileSetup"
+        component={ProfileSetupScreen as any}
+        options={{ headerShown: true, title: 'Edit profile' }}
       />
       <Stack.Screen
         name="ServiceSelection"
