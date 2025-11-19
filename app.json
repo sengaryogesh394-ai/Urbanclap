@@ -16,6 +16,8 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "urbanprox.com",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#2563eb"
       }
@@ -35,7 +37,8 @@
           "color": "#6366f1",
           "defaultChannel": "default"
         }
-      ]
+      ],
+      "@react-native-firebase/app"
     ]
   }
 }

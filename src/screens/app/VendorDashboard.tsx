@@ -17,6 +17,7 @@ export default function VendorDashboard({ navigation }: any) {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedRange, setSelectedRange] = useState<'today' | 'week' | 'month'>('today');
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
   // Mock data for demonstration
   const todayStats = {
@@ -192,7 +193,7 @@ export default function VendorDashboard({ navigation }: any) {
                     </View>
                   )}
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.iconCircle}>
+                <TouchableOpacity style={styles.iconCircle} onPress={() => setShowMenu(true)}>
                   <MaterialCommunityIcons name="menu" size={20} color="#0f172a" />
                 </TouchableOpacity>
               </View>
@@ -211,37 +212,53 @@ export default function VendorDashboard({ navigation }: any) {
           </Card.Content>
         </Card>
       </View>
-
+      
       {/* Stats grid */}
       <View style={styles.metricsGrid}>
-        <View style={styles.metricCard}>
+        <TouchableOpacity
+          style={[styles.metricCard, styles.metricCardJobs]}
+          activeOpacity={0.85}
+          onPress={() => {}}
+        >
           <View style={[styles.metricIconCircle, { backgroundColor: '#e0edff' }]}>
             <MaterialCommunityIcons name="calendar-blank-outline" size={20} color="#4f46e5" />
           </View>
           <Text style={styles.metricLabel}>Today's Jobs</Text>
           <Text style={styles.metricValue}>{todayStats.completedJobs}</Text>
-        </View>
-        <View style={styles.metricCard}>
-          <View style={[styles.metricIconCircle, { backgroundColor: '#e6f9ee' }]}>
-            <MaterialCommunityIcons name="currency-inr" size={20} color="#16a34a" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.metricCard, styles.metricCardEarnings]}
+          activeOpacity={0.85}
+          onPress={() => {}}
+        >
+          <View style={[styles.metricIconCircle, { backgroundColor: '#ffedd5' }]}>
+            <MaterialCommunityIcons name="currency-inr" size={20} color="#c2410c" />
           </View>
           <Text style={styles.metricLabel}>Earnings</Text>
           <Text style={styles.metricValue}>₹{todayStats.earnings}</Text>
-        </View>
-        <View style={styles.metricCard}>
-          <View style={[styles.metricIconCircle, { backgroundColor: '#e0edff' }]}>
-            <MaterialCommunityIcons name="calendar-range-outline" size={20} color="#4f46e5" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.metricCard, styles.metricCardMonth]}
+          activeOpacity={0.85}
+          onPress={() => {}}
+        >
+          <View style={[styles.metricIconCircle, { backgroundColor: '#dcfce7' }]}>
+            <MaterialCommunityIcons name="calendar-range-outline" size={20} color="#16a34a" />
           </View>
           <Text style={styles.metricLabel}>This Month</Text>
           <Text style={styles.metricValue}>{todayStats.totalJobs}</Text>
-        </View>
-        <View style={styles.metricCard}>
-          <View style={[styles.metricIconCircle, { backgroundColor: '#fff4e5' }]}>
-            <MaterialCommunityIcons name="clock-outline" size={20} color="#f59e0b" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.metricCard, styles.metricCardTime]}
+          activeOpacity={0.85}
+          onPress={() => {}}
+        >
+          <View style={[styles.metricIconCircle, { backgroundColor: '#e0f2fe' }]}>
+            <MaterialCommunityIcons name="clock-outline" size={20} color="#0284c7" />
           </View>
           <Text style={styles.metricLabel}>Avg. Time</Text>
           <Text style={styles.metricValue}>2.5h</Text>
-        </View>
+        </TouchableOpacity>
       </View>
 
       {/* Online Status Banner */}
@@ -498,6 +515,41 @@ export default function VendorDashboard({ navigation }: any) {
                 ))}
               </ScrollView>
             )}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showMenu}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowMenu(false)}
+      >
+        <View style={styles.menuOverlay}>
+          <View style={styles.menuContainer}>
+            <TouchableOpacity style={styles.menuItem} onPress={() => { setShowMenu(false); navigation.navigate('Profile'); }}>
+              <MaterialCommunityIcons name="account-cog" size={18} color="#0f172a" />
+              <Text style={styles.menuItemText}>Profile</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem} onPress={() => { setShowMenu(false); navigation.navigate('Notifications'); }}>
+              <MaterialCommunityIcons name="bell-ring" size={18} color="#0f172a" />
+              <Text style={styles.menuItemText}>Notifications</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem} onPress={() => { setShowMenu(false); navigation.navigate('ServiceArea'); }}>
+              <MaterialCommunityIcons name="map-marker-radius" size={18} color="#0f172a" />
+              <Text style={styles.menuItemText}>Service area</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem} onPress={() => { setShowMenu(false); navigation.navigate('BankDetails'); }}>
+              <MaterialCommunityIcons name="credit-card" size={18} color="#0f172a" />
+              <Text style={styles.menuItemText}>Bank details</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.menuItem} onPress={() => { setShowMenu(false); navigation.navigate('KYCUpload'); }}>
+              <MaterialCommunityIcons name="id-card" size={18} color="#0f172a" />
+              <Text style={styles.menuItemText}>KYC & documents</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.menuItem, { justifyContent: 'center' }]} onPress={() => setShowMenu(false)}>
+              <Text style={[styles.menuItemText, { color: '#6366f1' }]}>Close</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -801,13 +853,31 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 12,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#eef2ff',
     marginBottom: 12,
-    elevation: 1,
+    borderWidth: 1,
+    borderColor: '#c7d2fe',
+    elevation: 2,
     shadowColor: '#0f172a',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
+  },
+  metricCardJobs: {
+    backgroundColor: '#dbeafe',
+    borderColor: '#93c5fd',
+  },
+  metricCardEarnings: {
+    backgroundColor: '#fed7aa',
+    borderColor: '#fb923c',
+  },
+  metricCardMonth: {
+    backgroundColor: '#bbf7d0',
+    borderColor: '#4ade80',
+  },
+  metricCardTime: {
+    backgroundColor: '#bae6fd',
+    borderColor: '#38bdf8',
   },
   metricIconCircle: {
     width: 30,
@@ -819,13 +889,13 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 12,
-    color: '#64748b',
+    color: '#0f172a',
     marginBottom: 4,
   },
   metricValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#020617',
   },
   sectionCard: {
     marginHorizontal: 16,
@@ -1127,5 +1197,32 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#94a3b8',
     marginTop: 4,
+  },
+  menuOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    justifyContent: 'flex-start',
+    alignItems: 'flex-end',
+  },
+  menuContainer: {
+    marginTop: 70,
+    marginRight: 12,
+    width: 220,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    paddingVertical: 8,
+    elevation: 6,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  menuItemText: {
+    fontSize: 14,
+    color: '#0f172a',
+    fontWeight: '600',
   },
 });

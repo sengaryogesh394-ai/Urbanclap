@@ -37,6 +37,7 @@ const VendorSchema = new mongoose.Schema(
     dob: { type: String },
     profileImage: { type: String },
     isOnline: { type: Boolean, default: false },
+    notificationsEnabled: { type: Boolean, default: true },
     rating: { type: Number, default: 5 },
     totalJobs: { type: Number, default: 0 },
     joinDate: { type: Date, default: Date.now },

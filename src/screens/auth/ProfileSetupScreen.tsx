@@ -7,65 +7,177 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { updateUserProfile } from '@/store/slices/authSlice';
-import { authAPI } from '@/services/api';
+import { authAPI, BASE_URL } from '@/services/api';
 
 interface ProfileSetupProps {
   navigation: any;
-  route: { params: { phone: string } };
+  route: { params?: { phone?: string; mode?: 'edit' } };
 }
 
 export default function ProfileSetupScreen({ navigation, route }: ProfileSetupProps) {
   const phoneFromLogin = route?.params?.phone ?? '';
+  const mode = route?.params?.mode;
 
   const dispatch = useAppDispatch();
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, token } = useAppSelector((state) => state.auth as any);
+  const isEditMode = mode === 'edit';
 
-  const [fullName, setFullName] = useState('');
-  const [gender, setGender] = useState('');
-  const [dob, setDob] = useState('');
-  const [phone] = useState(phoneFromLogin);
-  const [email, setEmail] = useState('');
-  const [hasPhoto, setHasPhoto] = useState(false);
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [fullName, setFullName] = useState(isEditMode && user?.name ? user.name : '');
+  const [gender, setGender] = useState(isEditMode && (user as any)?.gender ? (user as any).gender : '');
+  const [dob, setDob] = useState(isEditMode && (user as any)?.dob ? (user as any).dob : '');
+  const [phone, setPhone] = useState(isEditMode && user?.phone ? user.phone : phoneFromLogin);
+  const [email, setEmail] = useState(isEditMode && user?.email ? user.email : '');
+  const [hasPhoto, setHasPhoto] = useState<boolean>(!!(isEditMode && (user as any)?.profileImage));
+  const [photoUri, setPhotoUri] = useState<string | null>(
+    isEditMode && (user as any)?.profileImage ? (user as any).profileImage : null
+  );
   const [password, setPassword] = useState('');
   const [showErrors, setShowErrors] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const isValidEmail = (value: string) => /\S+@\S+\.\S+/.test(value);
 
-  const handleNext = async () => {
-    const valid =
-      !!fullName &&
-      !!gender &&
-      !!dob &&
-      !!phone &&
-      isValidEmail(email) &&
-      password.length >= 6;
-    if (!valid) {
-      setShowErrors(true);
-      return;
+  const uploadProfileImageIfNeeded = async () => {
+    // No new photo selected
+    if (!photoUri || photoUri.startsWith('http')) {
+      console.log('uploadProfileImageIfNeeded: no new photo to upload', photoUri);
+      return null;
     }
 
-    const profileUpdates: any = {
-      name: fullName,
-      email,
-      gender,
-      dob,
-      password,
-    };
-
-    if (photoUri) {
-      profileUpdates.profileImage = photoUri;
+    if (!token) {
+      console.warn('uploadProfileImageIfNeeded: no auth token, skipping image upload');
+      return null;
     }
 
     try {
-      await authAPI.updateProfile(profileUpdates);
+      console.log('uploadProfileImageIfNeeded: uploading photo', photoUri);
+      const formData = new FormData();
+      formData.append('image', {
+        uri: photoUri,
+        name: 'profile.jpg',
+        type: 'image/jpeg',
+      } as any);
+
+      const response = await fetch(`${BASE_URL}/auth/profile-image`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        console.warn(
+          'uploadProfileImageIfNeeded: upload failed with status',
+          response.status,
+          text
+        );
+        return null;
+      }
+
+      const json = await response.json();
+      const vendor = (json as any)?.data as any;
+      console.log('uploadProfileImageIfNeeded: upload success, profileImage =', vendor?.profileImage);
+      return vendor?.profileImage || null;
     } catch (e) {
-      console.warn('Failed to update profile on backend', e);
+      console.warn('Profile image upload failed, skipping image update', e);
+      return null;
     }
+  };
 
-    dispatch(updateUserProfile(profileUpdates));
+  const handleNext = async () => {
+    console.log('handleNext called, isEditMode =', isEditMode, 'photoUri =', photoUri);
+    if (isEditMode) {
+      // EDIT MODE: allow partial updates and optional password
+      const profileUpdates: any = {};
 
-    navigation.navigate('ServiceSelection');
+      if (fullName && fullName !== user?.name) {
+        profileUpdates.name = fullName;
+      }
+      if (gender && (user as any)?.gender !== gender) {
+        profileUpdates.gender = gender;
+      }
+      if (dob && (user as any)?.dob !== dob) {
+        profileUpdates.dob = dob;
+      }
+      if (phone && user?.phone !== phone) {
+        profileUpdates.phone = phone;
+      }
+      if (email && user?.email !== email) {
+        // basic email validation only if user entered something
+        if (!isValidEmail(email)) {
+          setShowErrors(true);
+          return;
+        }
+        profileUpdates.email = email;
+      }
+
+      if (password) {
+        if (password.length < 6) {
+          setShowErrors(true);
+          return;
+        }
+        profileUpdates.password = password;
+      }
+
+      const uploadedProfileImage = await uploadProfileImageIfNeeded();
+      if (uploadedProfileImage && (user as any)?.profileImage !== uploadedProfileImage) {
+        profileUpdates.profileImage = uploadedProfileImage;
+      }
+
+      // If nothing changed, just go back
+      if (Object.keys(profileUpdates).length === 0) {
+        navigation.goBack();
+        return;
+      }
+
+      try {
+        await authAPI.updateProfile(profileUpdates);
+      } catch (e) {
+        console.warn('Failed to update profile on backend', e);
+      }
+
+      dispatch(updateUserProfile(profileUpdates));
+      navigation.goBack();
+    } else {
+      // SIGNUP MODE: all fields required, including password
+      const valid =
+        !!fullName &&
+        !!gender &&
+        !!dob &&
+        !!phone &&
+        isValidEmail(email) &&
+        password.length >= 6;
+
+      if (!valid) {
+        setShowErrors(true);
+        return;
+      }
+
+      const profileUpdates: any = {
+        name: fullName,
+        email,
+        gender,
+        dob,
+        phone,
+        password,
+      };
+
+      const uploadedProfileImage = await uploadProfileImageIfNeeded();
+      if (uploadedProfileImage) {
+        profileUpdates.profileImage = uploadedProfileImage;
+      }
+
+      try {
+        await authAPI.updateProfile(profileUpdates);
+      } catch (e) {
+        console.warn('Failed to update profile on backend', e);
+      }
+
+      dispatch(updateUserProfile(profileUpdates));
+      navigation.navigate('ServiceSelection');
+    }
   };
 
   const handlePhotoPress = async () => {
@@ -134,7 +246,9 @@ export default function ProfileSetupScreen({ navigation, route }: ProfileSetupPr
               </>
             )}
           </TouchableOpacity>
-          <Title style={styles.headerTitle}>Setup Your Profile</Title>
+          <Title style={styles.headerTitle}>
+            {isEditMode ? 'Edit Your Profile' : 'Setup Your Profile'}
+          </Title>
         </View>
 
         {/* Form Card */}
@@ -200,11 +314,12 @@ export default function ProfileSetupScreen({ navigation, route }: ProfileSetupPr
               <Text style={styles.errorText}>Enter a valid date (DD/MM/YYYY)</Text>
             )}
 
-            {/* Phone (read-only, from login) */}
+            {/* Phone (from login; editable in edit mode) */}
             <TextInput
               label="Phone Number"
               value={phone}
-              editable={false}
+              editable={isEditMode}
+              onChangeText={setPhone}
               style={styles.input}
               theme={{ colors: { primary: '#8B80F8' } }}
             />
@@ -230,14 +345,27 @@ export default function ProfileSetupScreen({ navigation, route }: ProfileSetupPr
             )}
 
             {/* Password */}
-            <TextInput
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              style={styles.input}
-              theme={{ colors: { primary: '#8B80F8' } }}
-            />
+            <View style={styles.passwordContainer}>
+              <TextInput
+                label="Password"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                style={[styles.input, styles.passwordInput]}
+                theme={{ colors: { primary: '#8B80F8' } }}
+              />
+              <TouchableOpacity
+                style={styles.passwordEyeButton}
+                onPress={() => setShowPassword(!showPassword)}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons
+                  name={showPassword ? 'eye-off' : 'eye'}
+                  size={20}
+                  color="#64748b"
+                />
+              </TouchableOpacity>
+            </View>
             {showErrors && password.length < 6 && (
               <Text style={styles.errorText}>Password must be at least 6 characters</Text>
             )}
@@ -247,9 +375,9 @@ export default function ProfileSetupScreen({ navigation, route }: ProfileSetupPr
               onPress={handleNext}
               style={styles.button}
               labelStyle={styles.buttonLabel}
-              disabled={!isValid}
+              disabled={!isEditMode && !isValid}
             >
-              Continue
+              {isEditMode ? 'Update' : 'Continue'}
             </Button>
           </Card.Content>
         </Card>
@@ -305,6 +433,19 @@ const styles = StyleSheet.create({
   input: {
     marginBottom: 16,
     backgroundColor: '#ffffff',
+  },
+  passwordContainer: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  passwordInput: {
+    paddingRight: 48,
+  },
+  passwordEyeButton: {
+    position: 'absolute',
+    right: 16,
+    top: 18,
+    padding: 4,
   },
   genderLabel: {
     fontSize: 14,

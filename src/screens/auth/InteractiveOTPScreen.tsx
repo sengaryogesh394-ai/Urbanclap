@@ -4,8 +4,8 @@ import { Card, Title, Text, Button } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Video, ResizeMode } from 'expo-av';
-import { useAppDispatch, useAppSelector } from '@/store';
-import { loginWithPhone, verifyOTP } from '@/store/slices/authSlice';
+import { useAppDispatch } from '@/store';
+import { verifyOTP } from '@/store/slices/authSlice';
 
 const { width, height } = Dimensions.get('window');
 
@@ -15,7 +15,8 @@ export default function InteractiveOTPScreen({ navigation, route }: any) {
   const { phone } = route.params;
   const inputRefs = useRef<(RNTextInput | null)[]>([]);
   const dispatch = useAppDispatch();
-  const { isLoading } = useAppSelector((state) => state.auth);
+  const [isVerifying, setIsVerifying] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -23,6 +24,15 @@ export default function InteractiveOTPScreen({ navigation, route }: any) {
     }, 1000);
     return () => clearInterval(interval);
   }, []);
+
+  // Timer for resend button visual only
+  useEffect(() => {
+    if (timer === 0) return;
+    const interval = setInterval(() => {
+      setTimer((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [timer]);
 
   const handleOtpChange = (value: string, index: number) => {
     const newOtp = [...otp];
@@ -42,18 +52,44 @@ export default function InteractiveOTPScreen({ navigation, route }: any) {
 
   const handleVerifyOTP = async () => {
     const otpString = otp.join('');
-    if (otpString.length !== 6 || isLoading) return;
+    if (otpString.length !== 6) {
+      setErrorMessage('Please enter the 6-digit code.');
+      return;
+    }
 
-    const action = await dispatch(verifyOTP({ phone, otp: otpString }));
+    // Simple development-only OTP check: static 123456
+    if (otpString !== '123456') {
+      setErrorMessage('Invalid OTP. For testing, please use 123456.');
+      return;
+    }
 
-    if (verifyOTP.fulfilled.match(action)) {
-      navigation.navigate('ProfileSetup', { phone });
+    if (isVerifying) return;
+
+    try {
+      setIsVerifying(true);
+      console.log('🔍 handleVerifyOTP called with code:', otpString);
+      // Call backend to create/find vendor and issue JWT (backend does not check OTP in dev mode)
+      const action = await dispatch(verifyOTP({ phone, otp: otpString }));
+
+      if (verifyOTP.fulfilled.match(action)) {
+        setErrorMessage(null);
+        navigation.navigate('ProfileSetup', { phone });
+      }
+    } catch (error) {
+      console.log('❌ Invalid OTP or Firebase error', error);
+      const fbError: any = error;
+      const message = fbError?.message || 'Invalid code. Please try again.';
+      setErrorMessage(message);
+    } finally {
+      setIsVerifying(false);
     }
   };
 
   const handleResend = () => {
-    if (timer === 0 && !isLoading) {
-      dispatch(loginWithPhone({ phone }));
+    if (timer === 0) {
+      // In development, just reset the timer and clear the code
+      setOtp(['', '', '', '', '', '']);
+      setErrorMessage(null);
       setTimer(30);
     }
   };
@@ -124,7 +160,7 @@ export default function InteractiveOTPScreen({ navigation, route }: any) {
                 isComplete && styles.verifyButtonActive
               ]}
               onPress={handleVerifyOTP}
-              disabled={!isComplete || isLoading}
+              disabled={!isComplete || isVerifying}
               activeOpacity={0.8}
             >
               <LinearGradient
@@ -139,6 +175,12 @@ export default function InteractiveOTPScreen({ navigation, route }: any) {
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
+
+            {errorMessage && (
+              <Text style={styles.errorText}>
+                {errorMessage}
+              </Text>
+            )}
           </Card.Content>
         </Card>
 
@@ -314,5 +356,11 @@ const styles = StyleSheet.create({
   activeDot: {
     backgroundColor: '#8B80F8',
     width: 24,
+  },
+  errorText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#ef4444',
+    textAlign: 'center',
   },
 });

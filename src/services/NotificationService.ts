@@ -5,11 +5,14 @@ import { Platform } from 'react-native';
 
 // Configure notification behavior
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
+  handleNotification: async () =>
+    ({
+      // Use new banner/list flags instead of deprecated shouldShowAlert
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+    } as any),
 });
 
 class NotificationService {
@@ -33,6 +36,14 @@ class NotificationService {
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#FF231F7C',
       });
+    }
+
+    // Expo Go (store client) on SDK 53+ no longer supports push token registration.
+    // Avoid calling getExpoPushTokenAsync there to prevent runtime warnings.
+    if (Constants.appOwnership === 'expo') {
+      console.log('Skipping push token registration inside Expo Go');
+      this.expoPushToken = null;
+      return;
     }
 
     if (Device.isDevice) {
@@ -96,8 +107,8 @@ class NotificationService {
             }, 800);
           }
         } else {
-          // Default: navigate to Dashboard and show notifications
-          navigationRef.current.navigate('Dashboard');
+          // Default: navigate to Home tab and show notifications modal if provided
+          navigationRef.current.navigate('Home');
           setTimeout(() => {
             this.showNotificationModal?.();
           }, 800);
@@ -114,7 +125,7 @@ class NotificationService {
         data: data,
         sound: 'default' as any,
       },
-      trigger: { seconds: 1 },
+      trigger: { seconds: 1 } as any,
     });
   }
 
@@ -149,14 +160,14 @@ class NotificationService {
           data: notification.data,
           sound: 'default' as any,
         },
-        trigger: { seconds: notification.delay },
+        trigger: notification.delay as any,
       });
     }
   }
 
   async sendTestNotification(): Promise<void> {
     await this.scheduleLocalNotification(
-      "Test Notification 🔔",
+      "Test Notification ",
       "Hello Yogesh! Tap to open notifications.",
       { screen: 'Dashboard', action: 'showNotifications', type: 'test' }
     );
@@ -171,10 +182,12 @@ class NotificationService {
 
   cleanup(): void {
     if (this.notificationListener) {
-      Notifications.removeNotificationSubscription(this.notificationListener);
+      this.notificationListener.remove();
+      this.notificationListener = null;
     }
     if (this.responseListener) {
-      Notifications.removeNotificationSubscription(this.responseListener);
+      this.responseListener.remove();
+      this.responseListener = null;
     }
   }
 }

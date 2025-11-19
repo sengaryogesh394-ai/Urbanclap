@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiResponse, Vendor, Booking, BookingStatus, Location } from '@/types';
 
 // Base API configuration
-const BASE_URL = __DEV__
+export const BASE_URL = __DEV__
   ? 'http://192.168.1.47:3000/api'
   : 'https://your-api-domain.com/api';
 
@@ -14,9 +14,6 @@ class ApiClient {
     this.client = axios.create({
       baseURL: BASE_URL,
       timeout: 10000,
-      headers: {
-        'Content-Type': 'application/json',
-      },
     });
 
     // Request interceptor to add auth token
@@ -85,16 +82,23 @@ export const authAPI = {
   updateProfile: (data: Partial<Vendor> & { password?: string }) =>
     apiClient.put<Vendor>('/auth/profile', data),
 
+  uploadProfileImage: (data: FormData) =>
+    apiClient.post<Vendor>('/auth/profile-image', data),
+
   updateOnlineStatus: (isOnline: boolean) =>
     apiClient.patch<Vendor>('/auth/online-status', { isOnline }),
+
+  updateNotifications: (enabled: boolean) =>
+    apiClient.patch<Vendor>('/auth/notifications', { enabled }),
+
+  updateServiceArea: (data: { workingRadius?: number; location?: Partial<Location> }) =>
+    apiClient.put<Vendor>('/auth/service-area', data),
 
   logout: () =>
     apiClient.post<null>('/auth/logout'),
 
   uploadKYC: (data: FormData) =>
-    apiClient.post<Vendor>('/auth/kyc', data, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    }),
+    apiClient.post<Vendor>('/auth/kyc', data),
 
   updateBankDetails: (data: any) =>
     apiClient.put<Vendor>('/auth/bank-details', data),

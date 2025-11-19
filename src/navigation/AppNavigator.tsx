@@ -18,6 +18,8 @@ import OnboardingCompleteScreen from '@/screens/auth/OnboardingCompleteScreen';
 import BankDetailsScreen from '@/screens/auth/BankDetailsScreen';
 import KYCUploadScreen from '@/screens/auth/KYCUploadScreen';
 import ProfileSetupScreen from '@/screens/auth/ProfileSetupScreen';
+import ServiceAreaScreen from '@/screens/app/ServiceAreaScreen';
+import NotificationsScreen from '@/screens/app/NotificationsScreen';
 
 const Tab = createBottomTabNavigator<AppTabParamList>();
 const Stack = createStackNavigator();
@@ -117,6 +119,16 @@ export default function AppNavigator() {
         name="OnboardingComplete"
         component={OnboardingCompleteScreen}
         options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="ServiceArea"
+        component={ServiceAreaScreen}
+        options={{ headerShown: true, title: 'Service area' }}
+      />
+      <Stack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{ headerShown: true, title: 'Notifications' }}
       />
     </Stack.Navigator>
   );

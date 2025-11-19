@@ -16,7 +16,7 @@ export default function LoginFormScreen({ navigation }: any) {
   const [phoneFocused, setPhoneFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   const dispatch = useAppDispatch();
-  const { isLoading } = useAppSelector((state) => state.auth);
+  const { isLoading, error } = useAppSelector((state) => state.auth);
 
   const handleLogin = async () => {
     if (phone.length < 10 || password.length < 6 || isLoading) {
@@ -38,6 +38,7 @@ export default function LoginFormScreen({ navigation }: any) {
   };
 
   const isFormValid = phone.length >= 10 && password.length >= 6;
+  const loginError = (error as any)?.message ?? null;
 
   return (
     <View style={styles.container}>
@@ -140,6 +141,12 @@ export default function LoginFormScreen({ navigation }: any) {
                 </Text>
               </LinearGradient>
             </TouchableOpacity>
+
+            {loginError && (
+              <Text style={styles.errorText}>
+                {loginError}
+              </Text>
+            )}
 
             {/* Forgot Password */}
             <TouchableOpacity style={styles.forgotButton}>
@@ -326,5 +333,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#8B80F8',
     fontWeight: 'bold',
+  },
+  errorText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#ef4444',
+    textAlign: 'center',
   },
 });

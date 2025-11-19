@@ -38,7 +38,31 @@ export const loginWithPasswordAuth = createAsyncThunk(
 
       return { token, user };
     } catch (error: any) {
-      return rejectWithValue(error.response?.data || { message: 'Login failed' });
+      console.log('loginWithPasswordAuth error:', {
+        status: error?.response?.status,
+        data: error?.response?.data,
+        message: error?.message,
+      });
+
+      if (error?.response) {
+        const status = error.response.status;
+        const data = error.response.data || {};
+
+        // 400/401: usually invalid credentials
+        if (status === 400 || status === 401) {
+          return rejectWithValue(data || { message: 'Invalid credentials' });
+        }
+
+        // Other server errors
+        return rejectWithValue(
+          data || { message: 'Login failed due to server error. Please try again.' }
+        );
+      }
+
+      // No response -> network / connectivity issue
+      return rejectWithValue({
+        message: 'Login failed. Please check your internet connection and that the backend server is running.',
+      });
     }
   }
 );
@@ -202,12 +226,12 @@ const authSlice = createSlice({
         state.user = action.payload.user;
         state.error = null;
       })
-      .addCase(loadUserFromStorage.rejected, (state, action) => {
+      .addCase(loadUserFromStorage.rejected, (state) => {
         state.isLoading = false;
         state.isAuthenticated = false;
         state.token = null;
         state.user = null;
-        state.error = action.payload as AppError;
+        // Do not set an error here; failing to load user on app start should be silent
       });
 
     // Update profile

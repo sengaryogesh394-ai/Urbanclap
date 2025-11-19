@@ -1,10 +1,12 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Image, Platform } from 'react-native';
 import { Card, Title, Text, Switch, Divider } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as Notifications from 'expo-notifications';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { logout } from '@/store/slices/authSlice';
+import { logout, updateUserProfile } from '@/store/slices/authSlice';
+import { authAPI } from '@/services/api';
 
 export default function VendorProfile({ navigation }: any) {
   const dispatch = useAppDispatch();
@@ -17,6 +19,41 @@ export default function VendorProfile({ navigation }: any) {
   const totalJobs = user?.totalJobs ?? 156;
   const bankVerified = user?.bankDetails?.isVerified;
   const kycVerified = user?.kyc?.isVerified;
+  const notificationsEnabled = (user as any)?.notificationsEnabled ?? true;
+
+  const toggleNotifications = async (value: boolean) => {
+    try {
+      await authAPI.updateNotifications(value);
+      dispatch(updateUserProfile({ notificationsEnabled: value } as any));
+      if (value) {
+        try {
+          const { status: existing } = await Notifications.getPermissionsAsync();
+          if (existing !== 'granted') {
+            const { status } = await Notifications.requestPermissionsAsync();
+            if (status !== 'granted') {
+              return;
+            }
+          }
+          if (Platform.OS === 'android') {
+            await Notifications.setNotificationChannelAsync('default', {
+              name: 'Default',
+              importance: Notifications.AndroidImportance.MAX,
+            } as any);
+          }
+          await Notifications.scheduleNotificationAsync({
+            content: {
+              title: 'Notifications enabled',
+              body: 'You will receive booking and payment alerts.',
+              data: { screen: 'Notifications', action: 'showNotifications' } as any,
+            } as any,
+            trigger: null as any,
+          });
+        } catch {}
+      }
+    } catch (e) {
+      // no-op; you can add a toast/snackbar if needed
+    }
+  };
 
   return (
     <ScrollView style={styles.container}>
@@ -24,7 +61,11 @@ export default function VendorProfile({ navigation }: any) {
       <LinearGradient colors={['#6366f1', '#8b5cf6']} style={styles.header}>
         <View style={styles.headerContent}>
           <View style={styles.avatarCircle}>
-            <Text style={styles.avatarInitial}>{name.charAt(0)}</Text>
+            {user?.profileImage ? (
+              <Image source={{ uri: (user as any).profileImage }} style={styles.avatarImage} />
+            ) : (
+              <Text style={styles.avatarInitial}>{name.charAt(0)}</Text>
+            )}
           </View>
           <View style={styles.headerTextBlock}>
             <Text style={styles.profileName}>{name}</Text>
@@ -61,7 +102,7 @@ export default function VendorProfile({ navigation }: any) {
           <Title style={styles.sectionTitle}>Account</Title>
           <TouchableOpacity
             style={styles.rowItem}
-            onPress={() => navigation.navigate('ProfileSetup')}
+            onPress={() => navigation.navigate('ProfileSetup', { mode: 'edit' })}
           >
             <View style={styles.rowLeft}>
               <View style={[styles.rowIcon, { backgroundColor: '#eef2ff' }]}>
@@ -131,13 +172,14 @@ export default function VendorProfile({ navigation }: any) {
                 <Text style={styles.rowSubtitle}>Booking and payment alerts</Text>
               </View>
             </View>
-            <Switch value={true} onValueChange={() => {}} />
+            <Switch value={!!notificationsEnabled} onValueChange={toggleNotifications} />
           </View>
 
           <Divider style={styles.divider} />
 
           <TouchableOpacity
             style={styles.rowItem}
+            onPress={() => navigation.navigate('ServiceArea')}
           >
             <View style={styles.rowLeft}>
               <View style={[styles.rowIcon, { backgroundColor: '#fef9c3' }]}>
@@ -215,6 +257,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#a5b4fc',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 28,
   },
   avatarInitial: {
     fontSize: 24,
